@@ -574,10 +574,7 @@ class BuildDatapane:
         while len(unique_clusters) - len(colors) > 24:
             colors.extend(px.colors.qualitative.Dark24)
         colors.extend(px.colors.qualitative.Dark24[: len(unique_clusters)])
-        if len(unique_clusters) == 1:
-            color_map = {unique_clusters[0]: colors[0]}
-        else:
-            color_map = {cluster: colors[i] for i, cluster in enumerate(range(0, max(unique_clusters)))}
+        color_map = {cluster: colors[i] for i, cluster in enumerate(sorted(unique_clusters))}
         for cluster, color in color_map.items():
             vals = adata.obs["leiden"].astype(int) == cluster
             fig.add_trace(
