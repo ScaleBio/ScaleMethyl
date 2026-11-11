@@ -73,11 +73,14 @@ def main():
     passing_cell_summary_stat = []
     for file in args.passing_cell_stats:
         passing_cell_file = pd.read_csv(file)
-        passing_cell_value = passing_cell_file.rename(
-            {"Value": passing_cell_file[passing_cell_file["Metric"] == "sample_name"]["Value"].to_list()[0]}, axis=1
-        )
+        sample_name = passing_cell_file[passing_cell_file["Metric"] == "sample_name"]["Value"].to_list()[0]
+        if pd.isna(sample_name):
+            # samples with no passing cells have no values; fall back to the file prefix
+            sample_name = Path(file).name.split(".")[0]
+        passing_cell_value = passing_cell_file.rename({"Value": sample_name}, axis=1).set_index("Metric")
         passing_cell_summary_stat.append(passing_cell_value)
 
+    # align samples on Metric so each metric is a single row
     library_passing_cell_summary_stats = pd.concat(passing_cell_summary_stat, axis=1)
     library_passing_cell_summary_stats.reset_index(inplace=True)
     GenerateMetrics.build_combined_passing_met_stats_table_csv(
