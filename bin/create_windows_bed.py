@@ -41,44 +41,49 @@ def create_windows(
         window_size: size of the windows
         output_file: path to the output BED file
     """
-    # Read blacklist regions into a set of tuples
+    # Read blacklist regions, then sort and merge overlapping regions per chromosome
     blacklist_regions = {}
     if blacklist:
         with open(blacklist, "r") as bl:
             for line in bl:
-                chrom, start, end = line.strip().split()
-                if chrom not in blacklist_regions:
-                    blacklist_regions[chrom] = set()
-                blacklist_regions[chrom].add((int(start), int(end)))
+                fields = line.split()
+                if len(fields) < 3:
+                    continue  # skip blank lines
+                blacklist_regions.setdefault(fields[0], []).append((int(fields[1]), int(fields[2])))
+    for chrom, regions in blacklist_regions.items():
+        merged = []
+        for bl_start, bl_end in sorted(regions):
+            if merged and bl_start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], bl_end))
+            else:
+                merged.append((bl_start, bl_end))
+        blacklist_regions[chrom] = merged
 
     # Create windows using the chrom.sizes file
     with open(chrom_sizes_file, "r") as f, open(output_file, "w") as out:
         # for each chromosome, create windows of size window_size starting at 0
         for line in f:
-            chrom, size = line.strip().split()
+            if not line.strip():
+                continue
+            chrom, size = line.split()[:2]
             size = int(size)
+            regions = blacklist_regions.get(chrom, [])
+            # index of the first blacklist region that could overlap the current window (regions and windows are both sorted)
+            first = 0
             for start in range(0, size, window_size):
                 end = min(start + window_size, size)
-                # Check if the window overlaps with any blacklist region
-                if chrom in blacklist_regions:
-                    for bl_start, bl_end in blacklist_regions[chrom]:
-                        if start <= bl_start <= end:
-                            # blacklist region is in the middle of the window, so split the window
-                            if start <= bl_end <= end:
-                                if bl_end - start >= minimum_window_size:
-                                    out.write(f"{chrom}\t{start}\t{bl_end}\n")
-                                start = bl_end
-                            # blacklist region overlaps the end of the window, so end the window sooner
-                            else:
-                                end = bl_start
-                        # blacklist region overlaps the start of the window, so start the window later
-                        elif start <= bl_end <= end:
-                            start = bl_end
-                        elif bl_start <= start and bl_end >= end:
-                            continue
-                # Write the window to the output file
-                if end - start >= minimum_window_size:
-                    out.write(f"{chrom}\t{start}\t{end}\n")
+                while first < len(regions) and regions[first][1] <= start:
+                    first += 1
+                # write the parts of the window that are not blacklisted
+                cursor = start
+                for bl_start, bl_end in regions[first:]:
+                    if bl_start >= end:
+                        break
+                    if bl_start > cursor and bl_start - cursor >= minimum_window_size:
+                        out.write(f"{chrom}\t{cursor}\t{bl_start}\n")
+                    cursor = max(cursor, bl_end)
+                if cursor < end and end - cursor >= minimum_window_size:
+                    out.write(f"{chrom}\t{cursor}\t{end}\n")
 
 
 def main():
