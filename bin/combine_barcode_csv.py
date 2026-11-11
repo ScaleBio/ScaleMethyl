@@ -19,17 +19,15 @@ def combine_csv(file_list: list, header: bool, outFile: Path):
     """
 
     with open(outFile, "w") as out:
-        first_file = True
+        # the header is written once, from the first non-empty file (empty files have no header to keep)
+        wrote_lines = False
         for file_location in file_list:
-            first_line = True
             with open(file_location, "r") as file:
-                for line in file:
-                    if first_line and not first_file:
-                        first_line = False
-                        if header:
-                            continue
+                for line_number, line in enumerate(file):
+                    if header and wrote_lines and line_number == 0:
+                        continue
                     out.write(line.strip() + "\n")
-            first_file = False
+                    wrote_lines = True
 
 
 def main():
