@@ -22,7 +22,7 @@ def write_to_pipe(met_calls: list[str], bc: str):
         COPY(
             SELECT
                 chr,
-                pos,
+                pos + 1 AS pos,
                 ROUND(methylated / (methylated + unmethylated), 2) as perc_methylated,
                 methylated,
                 unmethylated
