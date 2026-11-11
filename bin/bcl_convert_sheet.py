@@ -191,6 +191,7 @@ def load_libraries(samplesCsv: Path, namedIndexSeqs: Dict[str, List[str]]) -> Li
     the library definition is repeated
     """
     libs: Dict[str, Library] = {}  # LibName -> Lib
+    namedIndexSeqs = namedIndexSeqs or {}  # no library_barcodes in the library json
 
     with open(samplesCsv) as csvfile:
         for row in csv.DictReader(csvfile):
@@ -213,7 +214,7 @@ def load_libraries(samplesCsv: Path, namedIndexSeqs: Dict[str, List[str]]) -> Li
                 for s in seqs.split(";"):
                     s = s.strip()
                     if s in namedIndexSeqs:
-                        lib.index1.extend(namedIndexSeqs[seqs])
+                        lib.index1.extend(namedIndexSeqs[s])
                     elif any((n not in "ACTGactg" for n in s)):
                         raise ValueError(f"Unknown library index: {s}")
                     else:
@@ -226,7 +227,7 @@ def load_libraries(samplesCsv: Path, namedIndexSeqs: Dict[str, List[str]]) -> Li
                     for s in seqs.split(";"):
                         s = s.strip()
                         if s in namedIndexSeqs:
-                            lib.index2.extend(namedIndexSeqs[seqs])
+                            lib.index2.extend(namedIndexSeqs[s])
                         elif any((n not in "ACTGactg" for n in s)):
                             raise ValueError(f"Unknown library index2: {s}")
                         else:
@@ -331,7 +332,12 @@ def main(samplesCsv: Path, libJson: Path, runInfo: Path, splitFastq: bool, setti
                     if seq in lib.index1:
                         subLib = Library(name=f"{lib.name}_{bc_name}")
                         subLib.index1 = [seq]
-                        subLib.index2 = lib.index2
+                        if lib.isUniqueDual:
+                            # keep only the index2 paired with this index1
+                            subLib.index2 = [lib.index2[lib.index1.index(seq)]]
+                            subLib.isUniqueDual = True
+                        else:
+                            subLib.index2 = lib.index2
                         splitSamples.append(subLib)
             libs = splitSamples
     elif libDef["split_on"] == "index2":
@@ -343,11 +349,16 @@ def main(samplesCsv: Path, libJson: Path, runInfo: Path, splitFastq: bool, setti
                 for bc_name, seq in indexSeqs.items():
                     if seq in lib.index2:
                         subLib = Library(name=f"{lib.name}_{bc_name}")
-                        subLib.index1 = lib.index1
                         subLib.index2 = [seq]
+                        if lib.isUniqueDual:
+                            # keep only the index1 paired with this index2
+                            subLib.index1 = [lib.index1[lib.index2.index(seq)]]
+                            subLib.isUniqueDual = True
+                        else:
+                            subLib.index1 = lib.index1
                         splitSamples.append(subLib)
             libs = splitSamples
-    else:
+    elif libDef["split_on"]:
         raise Exception("Valid value of split_on not provided. Please provide either index1 or index2")
 
     # If an index read is not used for library / fastq demux,
@@ -388,7 +399,10 @@ def main(samplesCsv: Path, libJson: Path, runInfo: Path, splitFastq: bool, setti
         if indexInfo.index2Used and lib.isUniqueDual:
             # Only matched i1,i2 pairs
             for i1, i2 in zip(lib.index1, i2s):
-                print(lib.name, i1, i2, sep=",")
+                if indexInfo.index1Used:
+                    print(lib.name, i1, i2, sep=",")
+                else:
+                    print(lib.name, i2, sep=",")
         elif indexInfo.index1Used:
             for i1 in lib.index1:
                 if indexInfo.index2Used:
