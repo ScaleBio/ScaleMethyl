@@ -35,8 +35,8 @@ def loadGenome(json) {
 		ParamLogger.throwError("Invalid aligner specified in config: ${params.aligner}")
 	}
 	genome.filter_chrs = expandPath(genome.filter_chrs, baseDir)
-	if(genome.genomeTileBlackList) {
-		genome.genomeTileBlackList = expandPath(genome.genomeTileBlackList, baseDir)
+	if(genome.genomeWindowBlackList) {
+		genome.genomeWindowBlackList = expandPath(genome.genomeWindowBlackList, baseDir)
 	}
 	if(genome.genomeTiles) {
 		if(params.windowTileSizeCG) {
