@@ -161,7 +161,7 @@ main:
             .dump(tag: 'mtxCG')
             // combine the outputs per sample
             .map { id, scoreMtx, barcodes, features ->
-                sample = id.tokenize('.')[0]
+                def sample = id.tokenize('.')[0]
                 tuple sample, scoreMtx, barcodes, features
             }
             .groupTuple()
@@ -200,7 +200,7 @@ main:
                 .dump(tag: 'mtxCH')
                 // combine the outputs per sample
                 .map { id, scoreMtx, barcodes, features ->
-                    sample = id.tokenize('.')[0]
+                    def sample = id.tokenize('.')[0]
                     tuple sample, scoreMtx, barcodes, features
                 }
                 .groupTuple()
