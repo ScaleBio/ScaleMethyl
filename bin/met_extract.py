@@ -273,7 +273,11 @@ def write_chr_parquet_bwa_meth(bam: Path, chr: str, sample: str, threshold: floa
 
                 # get the reference sequence for the read
                 refSeq = str(fasta[chr][start:end].seq).upper()
-                reverse = read.is_reverse
+                # get conversion strand orientation from bwa-meth YD tag or is_reverse
+                if read.has_tag("YD"):
+                    reverse = read.get_tag("YD") == "r"
+                else:
+                    reverse = read.is_reverse
                 # x is the index for the read, y is the index for the reference genome; y+2 should follow x for cigar match
                 pairs = read.get_aligned_pairs(matches_only=True)
                 high_ch = False
