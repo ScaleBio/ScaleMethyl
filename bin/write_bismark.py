@@ -12,11 +12,36 @@ from pathlib import Path
 from reporting.reporting import Utils
 
 
-def write_to_pipe(met_calls: list[str], bc: str):
+def wait_for_bgzip(gzip_process: subprocess.Popen, errors: list):
+    """
+    Wait for bgzip to finish. If the duckdb query fails before opening the named pipe, bgzip would
+    block forever waiting for a writer, so briefly open (and close) the write end to give it EOF.
+    """
+    while True:
+        try:
+            gzip_process.wait(timeout=0.5)
+            return
+        except subprocess.TimeoutExpired:
+            if errors:
+                try:
+                    os.close(os.open("./duckdb.pipe", os.O_WRONLY | os.O_NONBLOCK))
+                except OSError:
+                    pass  # no reader yet; try again
+
+
+def write_to_pipe(met_calls: list[str], bc: str, errors: list):
     """
     Send duckdb query to named pipe
     """
     file_names = [file.name for file in met_calls]
+    try:
+        _query(file_names, bc)
+    except Exception as e:
+        # reported to the main thread, which unblocks bgzip and fails the task
+        errors.append(e)
+
+
+def _query(file_names: list[str], bc: str):
     duckdb.query(
         f"""
         COPY(
@@ -49,11 +74,17 @@ def write_bismark(met_calls: list, barcodes: list, context: str):
         os.mkfifo("duckdb.pipe")
     for bc in barcodes:
         # send query to thread which will write to named pipe (FIFO) that is input to bgzip
-        query_thread = threading.Thread(target=write_to_pipe, args=(met_calls, bc))
+        errors = []
+        query_thread = threading.Thread(target=write_to_pipe, args=(met_calls, bc, errors), daemon=True)
         query_thread.start()
         with open(outdir / f"{bc}.{context}.cov.gz", "wb") as f:
             gzip_process = subprocess.Popen(["bgzip", "-c", "./duckdb.pipe"], stdout=f)
-            gzip_process.communicate()
+            wait_for_bgzip(gzip_process, errors)
+        query_thread.join()
+        if errors:
+            raise errors[0]
+        if gzip_process.returncode != 0:
+            raise RuntimeError(f"bgzip failed for {bc} with exit code {gzip_process.returncode}")
     os.unlink("duckdb.pipe")
 
 
