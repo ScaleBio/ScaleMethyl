@@ -115,9 +115,14 @@ def construct_all_cells(
     Construct cell stats for this sample from the cell_stats.tsv file
     Also determine threshold for passing cells based on logic from nf-rna
     """
-    met_df = pd.read_csv(
-        cell_info,
-        names=[
+    met_df = pd.read_csv(cell_info, header=None)
+    if met_df.shape[1] == 5:
+        # CG-only run (calculateCH=false): no CH_Cov / CH_mC_Pct columns in cellInfo
+        met_df.columns = ["cell_id", "cov", "cg_cov", "mcg_pct", "ch_high_reads"]
+        met_df["ch_cov"] = np.nan
+        met_df["mch_pct"] = np.nan
+    else:
+        met_df.columns = [
             "cell_id",
             "cov",
             "cg_cov",
@@ -125,8 +130,7 @@ def construct_all_cells(
             "ch_cov",
             "mch_pct",
             "ch_high_reads",
-        ],
-    )
+        ]
     met_df["sample"] = sample_name
     all_cells = pd.read_csv(cell_stats)
     if len(all_cells) == 0:
