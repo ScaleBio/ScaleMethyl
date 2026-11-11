@@ -22,7 +22,7 @@ def write_to_pipe(met_calls: list[str], bc: str, context: str):
         COPY(
             SELECT
                 chr,
-                pos,
+                pos + 1 AS pos,
                 strand,
                 '{context}' as context,
                 methylated,
