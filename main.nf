@@ -538,8 +538,12 @@ workflow.onComplete {
 		}
     }
 	def referenceData = ["Reference Genome": [:]]
-	for (p in genome) {
-		referenceData."Reference Genome".put("$p.key", "$p.value")
+	try {
+		for (p in genome) {
+			referenceData."Reference Genome".put("$p.key", "$p.value")
+		}
+	} catch (MissingPropertyException e) {
+		// genome is not set if the run failed before the genome json was loaded
 	}
 	def manifestData = ["Manifest": [:]]
 	for (p in workflow.manifest.getProperties()) {
