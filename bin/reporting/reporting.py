@@ -229,7 +229,7 @@ class GenerateMetrics:
                     3,
                 )
             ),
-            str(round(met_df["mito_reads"].median() * 100, 2)) + "%",
+            str(round(met_df["mito_reads"].median(), 2)) + "%",
             round(met_df["cg_cov"].median()),
             round(met_df["ch_cov"].median()) if not ch_is_nan else np.nan,
             str(round(met_df["mcg_pct"].median(), 2)) + "%",
