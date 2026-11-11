@@ -21,7 +21,7 @@ pd.options.mode.chained_assignment = None
 
 CELL_STAT_COL_NAMES = [
     "Number of Passing Cells",
-    "Total Reads in Cells",
+    "Total Reads",
     "Total Passing Reads",
     "Median Passing Reads per Cell",
     "Total Unique Reads",
@@ -1017,7 +1017,7 @@ class BuildDatapane:
             met_stats.iloc[idx, met_stats.columns.get_loc("Metric")] = col_name
             if col_name in [
                 "Number of Passing Cells",
-                "Total Reads in Cells",
+                "Total Reads",
                 "Total Reads in Passing Cells",
                 "Median Reads per Cell",
                 "Total Passing Reads",
