@@ -206,6 +206,16 @@ class GenerateMetrics:
             "sample_name",
         ]
         met_df = all_cells[all_cells["pass"] == "pass"].reset_index(drop=True)
+        if met_df.empty:
+            # no passing cells: medians are undefined, so write NaN values rather than failing on round(NaN)
+            if "tss_enrich" in met_df.columns:
+                metric_name.append("median_tss_enrich")
+            met_stats = pd.DataFrame.from_dict(
+                {"Metric": metric_name, "Value": [np.nan] * len(metric_name)},
+                dtype="object",
+            )
+            met_stats.to_csv(f"{out_dir}/csv/{sample}.passingCellSummaryStats.csv", index=False)
+            return
         metric_values = []
         ch_is_nan = pd.isna(met_df["ch_cov"].median())
         passing_cells = all_cells[all_cells["pass"] == "pass"]
@@ -240,13 +250,7 @@ class GenerateMetrics:
             metric_name.append("median_tss_enrich")
             metric_values.append(str(round(met_df["tss_enrich"].median(), 2)))
 
-        if met_df.empty:
-            met_stats = pd.DataFrame.from_dict(
-                {"Metric": metric_name, "Value": [np.nan] * len(metric_name)},
-                dtype="object",
-            )
-        else:
-            met_stats = pd.DataFrame.from_dict({"Metric": metric_name, "Value": metric_values}, dtype="object")
+        met_stats = pd.DataFrame.from_dict({"Metric": metric_name, "Value": metric_values}, dtype="object")
         met_stats.to_csv(f"{out_dir}/csv/{sample}.passingCellSummaryStats.csv", index=False)
 
 
