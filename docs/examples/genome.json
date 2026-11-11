@@ -6,7 +6,7 @@
     "parabricks_index": "s3://scale.pub/testData/methylation/reference/parabricks",
     "ref_fasta": "hg38.fa",
     "genomeWindowBlackList": "",
-    "chrom.size": "",
+    "chromSizes": "",
     "genomeTiles": "",
     "genomeTilesCH": "",
     "filter_chrs" : "s3://scale.pub/testData/methylation/reference/contigs.hg38.tsv",
