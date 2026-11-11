@@ -45,10 +45,12 @@ def write_amethyst(met_cg: list[Path], met_ch: list[Path], barcodes: list, sampl
                     WHERE barcode = '{bc}';
                 """
                 ).fetchnumpy()
+                # size the chr field to the longest contig name so long names (e.g. chr1_KI270706v1_random) are not truncated
+                chr_width = max([len(c) for c in set(cov["chr"])], default=1)
                 arr = np.zeros(
                     len(cov["chr"]),
                     dtype=[
-                        ("chr", "S10"),
+                        ("chr", f"S{chr_width}"),
                         ("pos", int),
                         ("pct", float),
                         ("t", int),
