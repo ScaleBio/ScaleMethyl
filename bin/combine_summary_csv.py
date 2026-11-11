@@ -12,7 +12,7 @@ def calculate_weighted_average(values: dict, key: str, row: str) -> float:
     Args:
         values: dictionary of values from file
         key: the key to calculate the weighted average for
-        row: the key of the row to use for the weighting (usually "Passing Reads" or "Unique Reads")
+        row: the key of the row to use for the weighting ("Input Reads" for Passing Reads %, "Passing Reads" for Unique Reads %)
     Returns:
         The weighted average of the values in a % row
     """
@@ -29,11 +29,12 @@ def calculate_weighted_average(values: dict, key: str, row: str) -> float:
 
 
 # Read the values from the input files and store them in a dictionary and return the header
-def input_values(files: list) -> tuple:
+def input_values(files: list, has_header: bool = True) -> tuple:
     """
     Read the values from the input files and store them in a dictionary and return the header
     Args:
         files: list of files to read
+        has_header: whether the first line of each file is a header (fragment_hist files have none)
 
     Returns:
         A tuple containing the dictionary of values and the header
@@ -41,7 +42,8 @@ def input_values(files: list) -> tuple:
     values = {}
     header = ""
     for file in files:
-        header = file.readline().strip()
+        if has_header:
+            header = file.readline().strip()
         for line in file:
             line = line.strip()
             if line == "":
@@ -87,11 +89,11 @@ def main():
     for key in values.keys():
         # The % rows are calculated differently, they are a weighted average based on the number of reads in each sample (a straight average would be misleading)
         if key == "Passing Reads %":
-            weightedAverage = calculate_weighted_average(values, key, "Passing Reads")
+            weightedAverage = calculate_weighted_average(values, key, "Input Reads")
             # write the weighted average to one decimal place to the output file
             args.outDedupFile.write(f"{key},{weightedAverage:.1f}\n")
         elif key == "Unique Reads %":
-            weightedAverage = calculate_weighted_average(values, key, "Unique Reads")
+            weightedAverage = calculate_weighted_average(values, key, "Passing Reads")
             # write the weighted average to one decimal place to the output file
             args.outDedupFile.write(f"{key},{weightedAverage:.1f}\n")
         else:
@@ -101,11 +103,10 @@ def main():
     args.outDedupFile.close()
 
     # Perform calculations on the fragment files
-    values, header = input_values(args.inFragFiles)
+    values, _ = input_values(args.inFragFiles, has_header=False)
 
-    args.outFragFile.write(header + "\n")
     for key in values.keys():
-        args.outFragFile.write(f"{key},{sum(values[key])}\n")
+        args.outFragFile.write(f"{key},{int(sum(values[key]))}\n")
     args.outFragFile.close()
 
 
