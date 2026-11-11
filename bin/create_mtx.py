@@ -35,10 +35,13 @@ def score_mtx(met_rate: csc_array):
     diff = np.matrix(met_rate[row, col]).getA1() - cell_met_rates[col]
 
     # Calculate the score for each non-zero entry
+    # entries are rate + 1 (pseudocount); a cell with all bins at 0% has cell rate 1 (zero denominator) and diff 0, so score 0
+    pos_denom = 1 - (cell_met_rates[col] - 1)
+    neg_denom = cell_met_rates[col] - 1
     score_data = np.where(
         diff > 0,
-        diff / (1 - (cell_met_rates[col] - 1)),
-        diff / (cell_met_rates[col] - 1),
+        np.divide(diff, pos_denom, out=np.zeros_like(diff), where=pos_denom != 0),
+        np.divide(diff, neg_denom, out=np.zeros_like(diff), where=neg_denom != 0),
     )
     return coo_array((score_data, (row, col)), shape=met_rate.shape)
 
