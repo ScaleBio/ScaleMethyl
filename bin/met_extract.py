@@ -460,7 +460,9 @@ def met_extract(bam: Path, sample: str, threshold: float, nproc: int, contexts: 
     cell_info_df = pl.read_csv(f"{sample}.cellInfo.txt", separator="\t")
     high_ch_reads = {}
     for high_ch in chr_high_ch_reads:
-        high_ch_reads.update(high_ch)
+        # sum per-barcode counts across chromosomes (dict.update would overwrite them)
+        for barcode, count in high_ch.items():
+            high_ch_reads[barcode] = high_ch_reads.get(barcode, 0) + count
     if high_ch_reads:
         high_ch_df = pl.DataFrame({"CellID": high_ch_reads.keys(), "CH_high": high_ch_reads.values()})
         cell_info_df = cell_info_df.join(high_ch_df, on="CellID", how="left")
