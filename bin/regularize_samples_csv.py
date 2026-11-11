@@ -136,6 +136,13 @@ def main(samplesCsv: Path, splitFastq: bool, libraryStruct: Path, merge: bool):
         if "sample" not in cols:
             print("'sample' (the sample name) is required", file=sys.stderr)
             sys.exit(1)
+        # Rename deprecated column names
+        if "libName" not in cols and "fastqName" in cols:
+            cols[cols.index("fastqName")] = "libName"
+        if "libIndex" not in cols and "index" in cols:
+            cols[cols.index("index")] = "libIndex"
+        if "libIndex" not in cols and "fastqIndex" in cols:
+            cols[cols.index("fastqIndex")] = "libIndex"
         for row in samples:
             if not row or len(row[0].strip()) == 0:
                 continue
@@ -147,9 +154,14 @@ def main(samplesCsv: Path, splitFastq: bool, libraryStruct: Path, merge: bool):
                 print("Unexpected number of columns:", row, sep="\n", file=sys.stderr)
                 sys.exit(1)
             sample = row[cols.index("sample")].strip()
-            libName = row[cols.index("libName")].strip()
-            id = sample + "-" + libName
-            validateName(id)
+            if "libName" in cols:
+                id = sample + "-" + row[cols.index("libName")].strip()
+                validateName(id)
+            else:
+                # libName is defaulted below (from libIndex, or a single default library), so use the
+                # index (if any) to tell libraries apart when checking for duplicates
+                validateName(sample)
+                id = sample + "-" + "".join(row[cols.index("libIndex")].split()).upper() if "libIndex" in cols else sample
             if merge:
                 id = id + "-" + row[cols.index("resultDir")].strip()
             if id in rows:
@@ -159,16 +171,6 @@ def main(samplesCsv: Path, splitFastq: bool, libraryStruct: Path, merge: bool):
                     print(f"Duplicate sample/lib name combination: {id}", file=sys.stderr)
                 sys.exit(1)
             rows[id] = row
-    if "barcodes" not in cols:
-        cols.insert(len(cols), "barcodes")
-        for r in rows.values():
-            r.insert(len(cols), "1A01-3H12")
-    if "libName" not in cols and "fastqName" in cols:
-        cols[cols.index("fastqName")] = "libName"
-    if "libIndex" not in cols and "index" in cols:
-        cols[cols.index("index")] = "libIndex"
-    if "libIndex" not in cols and "fastqIndex" in cols:
-        cols[cols.index("fastqIndex")] = "libIndex"
     # Normalize index sequences
     all_samples_barcode_range = {}
     if "libIndex" in cols:
@@ -190,19 +192,22 @@ def main(samplesCsv: Path, splitFastq: bool, libraryStruct: Path, merge: bool):
             r.insert(1, "ScaleMethyl")
 
     libNameIndex = cols.index("libName")
-    for r in rows:
-        all_samples_barcode_range[r[libNameIndex]] = []
+    resultDirIndex = cols.index("resultDir") if merge else None
+
+    def overlap_key(r):
+        # barcode ranges only need to be disjoint within a library (and within a result dir when merging)
+        return r[libNameIndex] + ("-" + r[resultDirIndex].strip() if merge else "")
+
+    # Default barcodes to the full range of the library structure's sample barcode whitelist
     if "barcodes" not in cols:
-        cols.insert(len(cols), "barcodes")
+        cols.append("barcodes")
         for r in rows.values():
-            r.insert(len(cols), barcodes_range)
-            all_samples_barcode_range[r[libNameIndex]].append(barcodes_range)
-    else:  # check whether each entry for barcodes is empty or not
-        barcodesIndex = cols.index("barcodes")
-        for r in rows.values():
-            if r[barcodesIndex].strip() == "":
-                r[barcodesIndex] = barcodes_range
-                all_samples_barcode_range[r[libNameIndex]].append(barcodes_range)
+            r.append("")
+    barcodesIndex = cols.index("barcodes")
+    for r in rows.values():
+        if r[barcodesIndex].strip() == "":
+            r[barcodesIndex] = barcodes_range
+        all_samples_barcode_range.setdefault(overlap_key(r), []).append(r[barcodesIndex])
     check_whether_barcode_ranges_overlap(all_samples_barcode_range, libraryStruct)
     if splitFastq:
         if "split" not in cols:
