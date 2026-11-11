@@ -92,7 +92,8 @@ main:
     	reportInput = reportInput.join(passingCellMethylStats).join(csvFolder).join(CGmtx).join(CGmtxBarcodes)
 	} else {
 		// CGmtx = CGmtxBarcodes = [] if params.windowMatrixOut is false or params.reportingOnly is true
-		reportInput = reportInput.join(passingCellMethylStats).join(csvFolder).merge(CGmtx).merge(CGmtxBarcodes)
+		// add the empty placeholders to every sample (merging with a single-item channel would only cover the first sample)
+		reportInput = reportInput.join(passingCellMethylStats).join(csvFolder).map { it + [[], []] }
 	}
     GenerateSampleReport(reportInput, libJson.getParent(), libJson.getName(), trimmingAndMapping, reportingOnly, workflow.manifest.version)
 
