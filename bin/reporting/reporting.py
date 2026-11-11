@@ -397,10 +397,10 @@ class PlatePlotBuilder:
         sequence_path = lib_json.parent / barcode_entry["sequences"]
         for i in range(1, WhitelistAndLibJsonHelper.get_number_of_plates(sequence_path) + 1):
             well_plate_total_cells = pd.read_csv(
-                f"{csv_folder}/{sample}.total_passing_cells_tgmt_plate_{str(i)}.csv", index_col=0, header=0
+                f"{csv_folder}/{sample}.total_passing_cells_{sample_barcode}_plate_{str(i)}.csv", index_col=0, header=0
             )
             well_plate_median_unique_reads = pd.read_csv(
-                f"{csv_folder}/{sample}.median_unique_reads_tgmt_plate_{str(i)}.csv", index_col=0, header=0
+                f"{csv_folder}/{sample}.median_unique_reads_{sample_barcode}_plate_{str(i)}.csv", index_col=0, header=0
             )
 
             datapane_list.append(
@@ -647,7 +647,7 @@ class BuildDatapane:
             None,
         )
         # Start plot from 10 -> log(10) = 1
-        fig.update_layout(xaxis_range=[1, np.log10(len(df))])
+        fig.update_layout(xaxis_range=[1, np.log10(self.all_cells["sample"].value_counts().max())])
         fig.write_image(f"{self.out_dir}/png/{self.sample}.kneePlot.png")
         return dp.Plot(fig)
 
@@ -723,7 +723,7 @@ class BuildDatapane:
                         marker_color=trace.marker.color,
                         opacity=0.2,
                         visible="legendonly",
-                        customdata=failing_df["sample"],
+                        customdata=[trace.name] * len(trace.x),
                         hovertemplate="sample=%{customdata}<br>"
                         + "percent=%{x}<br>"
                         + "unique_reads=%{y}<br>"
