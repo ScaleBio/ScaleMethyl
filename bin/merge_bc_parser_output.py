@@ -21,6 +21,11 @@ def load_json(fname):
         return json.load(f)
 
 
+def percent(count, total):
+    """Percent string rounded to one decimal; 0.0% when total is zero"""
+    return f"{round(100 * count / total, 1) if total else 0.0}%"
+
+
 def merge(bc_jsons, lib_json, libName):
     """
     Function to merge multiple demuxMetrics.json files
@@ -65,7 +70,7 @@ def merge(bc_jsons, lib_json, libName):
         for key in summation_metrics[barcode_level]:
             master_dict["barcodes"][barcode_level][key] = [
                 summation_metrics[barcode_level][key],
-                f"{round(100*(summation_metrics[barcode_level][key]/total), 1)}%",
+                percent(summation_metrics[barcode_level][key], total),
             ]
 
     # Initialize dict which will hold combined metrics from "reads" section
@@ -80,7 +85,7 @@ def merge(bc_jsons, lib_json, libName):
     for key in summation_metrics:
         master_dict["reads"][key] = [
             summation_metrics[key],
-            f"{round(100*(summation_metrics[key]/total), 1)}%",
+            percent(summation_metrics[key], total_reads),
         ]
 
     # Initialize dict which will hold combined metrics from "samples" section
@@ -98,7 +103,6 @@ def merge(bc_jsons, lib_json, libName):
                     "reads": 0,
                 }
 
-    total = 0
     for bc_json in bc_jsons_list:
         for sample_name in bc_json["samples"]:
             for key in bc_json["samples"][sample_name]:
@@ -107,7 +111,6 @@ def merge(bc_jsons, lib_json, libName):
                     summation_metrics[sample_name][key] = bc_json["samples"][sample_name][key]
                 elif key == "reads":
                     # 0 for number of reads and 1 for percent of reads
-                    total += bc_json["samples"][sample_name][key][0]
                     summation_metrics[sample_name][key] += bc_json["samples"][sample_name][key][0]
                 # Key is "barcodes"
                 else:
@@ -129,7 +132,7 @@ def merge(bc_jsons, lib_json, libName):
             else:
                 master_dict["samples"][sample_name][key] = [
                     summation_metrics[sample_name][key],
-                    f"{round(100*(int(summation_metrics[sample_name][key])/total_reads), 1)}%",
+                    percent(int(summation_metrics[sample_name][key]), total_reads),
                 ]
 
     with open(f"{libName}.metrics.json", "w") as f:
