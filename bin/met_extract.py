@@ -300,11 +300,10 @@ def write_chr_parquet_bwa_meth(bam: Path, chr: str, sample: str, threshold: floa
                         reverse,
                         temp_calls,
                     )
-                    # stop processing read if CH methylation greater than threshold
-                    if total_ch_count > 0 and (ch_count / total_ch_count) > threshold:
-                        high_ch_reads[read.qname.split(":")[-1]] += 1
-                        high_ch = True
-                        break
+                # discard the read if CH methylation over the whole read is greater than threshold
+                if total_ch_count > 0 and (ch_count / total_ch_count) > threshold:
+                    high_ch_reads[read.qname.split(":")[-1]] += 1
+                    high_ch = True
                 if high_ch:
                     continue
                 else:
