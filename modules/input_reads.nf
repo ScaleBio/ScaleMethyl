@@ -162,7 +162,7 @@ script:
     tthreads = Math.max(task.cpus - 2, 1)
     outDir = file(params.outDir) / "fastq" / "trim" / sample
 """
-	cutadapt -j $tthreads -a CTATCTCTTATA -A AGATCGGAAGAGC -U -10 -m20 -o ${sample}_R1.fq.gz -p ${sample}_R2.fq.gz <(zcat ${pairs1}) <(zcat ${pairs2}) --json ${sample}.trim_stats.json | tee ${sample}.trim_log
+	cutadapt -j $tthreads -a CTATCTCTTATA -A AGATCGGAAGAGC -m20 -o ${sample}_R1.fq.gz -p ${sample}_R2.fq.gz <(zcat ${pairs1}) <(zcat ${pairs2}) --json ${sample}.trim_stats.json | tee ${sample}.trim_log
 """
 }
 
