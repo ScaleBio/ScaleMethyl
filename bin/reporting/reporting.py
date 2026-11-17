@@ -543,6 +543,8 @@ class BuildDatapane:
         self.fragment_df = fragment_df
         self.is_library_report = is_library_report
         self.met_df = all_cells[all_cells["pass"] == "pass"].reset_index(drop=True)
+        # False when CH calling was disabled (calculateCH=false): CH metrics are NaN
+        self.has_ch = "mch_pct" in self.met_df.columns and bool(self.met_df["mch_pct"].notna().any())
         self.color_map = DatapaneUtils.define_color_map(all_cells)
 
     def build_umap_plot(self, mtxFile: str, met_passing: list, writeDir: str) -> dp.Plot:
@@ -1015,6 +1017,8 @@ class BuildDatapane:
         # Reformat metric names and numeric values for HTML report (vs. .csv)
         for idx, col_name in enumerate(CELL_STAT_COL_NAMES):
             met_stats.iloc[idx, met_stats.columns.get_loc("Metric")] = col_name
+            if pd.isna(met_stats.iloc[idx, 1]):
+                continue  # e.g. CH metrics with calculateCH=false; row is dropped below
             if col_name in [
                 "Number of Passing Cells",
                 "Total Reads",
@@ -1036,6 +1040,7 @@ class BuildDatapane:
                 "Median CH Methylation",
             ]:
                 met_stats.iloc[idx, 1] = f"{met_stats.iloc[idx, 1]:.1%}"
+        met_stats = met_stats[met_stats["Value"].notna()]
         if "tss_enrich" in self.met_df.columns:
             idx = len(CELL_STAT_COL_NAMES)
             new_row = pd.DataFrame(
@@ -1055,7 +1060,7 @@ class BuildDatapane:
 
     def build_cell_covered_box(self) -> dp.Plot:
         tmp_df = self.met_df.rename(columns={"cg_cov": "CG", "ch_cov": "CH"})
-        IN = tmp_df[["sample", "CG", "CH"]].melt(id_vars=["sample"], var_name="variable", value_name="value")
+        IN = tmp_df[["sample", "CG", "CH"] if self.has_ch else ["sample", "CG"]].melt(id_vars=["sample"], var_name="variable", value_name="value")
         fig = px.box(
             IN,
             x="variable",
@@ -1199,9 +1204,10 @@ class BuildDatapane:
                         else pd.NA
                     )
                 ],
-                "Cells with CH Methylation % > 1": [len(self.met_df[self.met_df["mch_pct"] > 1])],
             }
         )
+        if self.has_ch:
+            mito_tss_dist_df["Cells with CH Methylation % > 1"] = [len(self.met_df[self.met_df["mch_pct"] > 1])]
         return DatapaneUtils.createTableIgnoreWarning(
             mito_tss_dist_df.style.pipe(
                 DatapaneUtils.styleTable,

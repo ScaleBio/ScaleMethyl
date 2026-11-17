@@ -114,7 +114,8 @@ def main():
 
     if not library_methyl_df.empty:
         dp_list_methyl_qc.append(datapane_obj.build_cg_cell_methyl_percent_box())
-        dp_list_methyl_qc.append(datapane_obj.build_ch_cell_methyl_percent_box())
+        if datapane_obj.has_ch:
+            dp_list_methyl_qc.append(datapane_obj.build_ch_cell_methyl_percent_box())
         dp_list_methyl_qc.append(datapane_obj.build_cell_covered_box())
         dp_page.append(dp.Page(dp.Group(blocks=dp_list_methyl_qc, columns=2), title="Methylation QC"))
 
