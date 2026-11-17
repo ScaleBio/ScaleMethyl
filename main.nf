@@ -22,14 +22,26 @@ def expandPath(path, baseDir) {
 	return baseDir.resolve(path)
 }
 
+// Fail with a clear message if genome.json lacks a key the selected aligner needs
+def requireGenomeKey(genome, key) {
+	if (!genome[key]) {
+		ParamLogger.throwError("genome.json is missing '${key}', which is required for --aligner ${params.aligner}")
+	}
+}
+
 def loadGenome(json) {
 	def baseDir = json.getParent()
 	genome = loadJson(json)
 	if(params.aligner=="bsbolt") {
+		requireGenomeKey(genome, "bsbolt_index")
 		genome.bsbolt_index = expandPath(genome.bsbolt_index, baseDir)
 	} else if(params.aligner=="bwa-meth") {
+		requireGenomeKey(genome, "bwa_index")
+		requireGenomeKey(genome, "ref_fasta")
 		genome.bwa_index = expandPath(genome.bwa_index, baseDir)
 	} else if(params.aligner=="parabricks") {
+		requireGenomeKey(genome, "parabricks_index")
+		requireGenomeKey(genome, "ref_fasta")
 		genome.parabricks_index = expandPath(genome.parabricks_index, baseDir)
 	} else {
 		ParamLogger.throwError("Invalid aligner specified in config: ${params.aligner}")
