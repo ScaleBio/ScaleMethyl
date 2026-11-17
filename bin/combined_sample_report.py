@@ -90,6 +90,8 @@ def main():
     ]
     passing_cell_summary_stat = [df.set_index("Metric") for df in passing_cell_summary_stat]
     library_passing_cell_summary_stats = pd.concat(passing_cell_summary_stat, axis=1)
+    # sample columns in a fixed order, independent of input file order
+    library_passing_cell_summary_stats = library_passing_cell_summary_stats.sort_index(axis=1)
     library_passing_cell_summary_stats.reset_index(inplace=True)
 
     library_all_cells = library_all_cells.sort_values(by="sample")
