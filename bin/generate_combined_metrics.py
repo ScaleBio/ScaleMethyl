@@ -82,6 +82,8 @@ def main():
 
     # align samples on Metric so each metric is a single row
     library_passing_cell_summary_stats = pd.concat(passing_cell_summary_stat, axis=1)
+    # sample columns in a fixed order, independent of input file order
+    library_passing_cell_summary_stats = library_passing_cell_summary_stats.sort_index(axis=1)
     library_passing_cell_summary_stats.reset_index(inplace=True)
     GenerateMetrics.build_combined_passing_met_stats_table_csv(
         write_dir, args.library_name, library_passing_cell_summary_stats
