@@ -1,3 +1,20 @@
+# Version 1.4
+## 1.4.0
+* Results differ from 1.3.x: bwa-meth methylation calls, R2 trimming and output coordinates/columns change (details below). Do not mix 1.4.0 outputs with those of earlier versions.
+* Fix bwa-meth methylation calls: conversion strand now comes from the YD tag instead of read orientation (previously read 2 of paired-end fragments was called on the wrong strand and mostly discarded by the CH filter). Results change for `--aligner bwa-meth`.
+* Trimming: remove the fixed 10 bp clip of the 3' end of R2 (`-U -10`); only adapter sequences are trimmed. Results change.
+* Amethyst h5 coverage files now use 1-based positions (previously off by one base), matching Premethyst-generated Amethyst input and the ALLC/Bismark outputs.
+* Amethyst h5 coverage files: `pct` is now a percentage (0-100) as in Premethyst-generated Amethyst input (previously a 0-1 fraction).
+* ALLC and Bismark coverage outputs now use 1-based positions (previously off by one base); Bismark coverage files now include the `end` column and percent methylation (0-100). Outputs from all earlier versions are off by one base.
+* CH high-methylation read filter: counts are summed across chromosomes and the bwa-meth path evaluates the finished read
+* Reporting fixes: UMAP shows all clusters, combined library stats have one row per metric and sorted sample columns, mitochondrial percentage no longer multiplied by 100 twice, samples with no passing cells no longer fail, `calculateCH=false` cell metrics and reports (CH metrics and plots are omitted), knee plot range, complexity plot hover labels, "Total Reads in Cells" renamed "Total Reads"
+* genome.json is validated for the selected aligner: a missing index (`bsbolt_index`, `bwa_index`, `parabricks_index`) or `ref_fasta` now gives a clear error instead of a null-pointer crash.
+* Merged mode: fix weighted percentages and the dropped first fragment-length bin
+* CG score matrix no longer contains NaN for cells with 0% methylation in all bins
+* Windows BED generation excludes blacklisted regions correctly; `genomeWindowBlackList` is resolved relative to genome.json
+* samples.csv: barcode overlap check now works and barcode defaults come from the library whitelist; `libName` is optional again
+* bcl-convert sample sheet fixes for named/UDI indexes and library jsons without `split_on` or `library_barcodes`
+* Process scripts run with `pipefail`; ALLC/Bismark writers fail instead of hanging on query errors
 # Version 1.3
 ## 1.3.1
 * Fix to using custom windows for CH contexts
