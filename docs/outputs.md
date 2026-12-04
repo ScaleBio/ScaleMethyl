@@ -34,7 +34,7 @@ Here is a description of all of the output files that are saved outside the work
 | `samples/genome_bin_matrix` | `<sample>.<context>.{score.}mtx.gz` | Context (CG/CH) binned genome-wide matrix files in (gzipped) Matrix Market format. CG context includes score. |
 |                             | `<sample>.<context>.features.tsv` | Contains genome coordinates for score matrix for each context |
 |                             | `<sample>.barcodes.tsv` | Contains full i5/i7/cell barcodes for passing cells |
-| `samples/methylation_coverage` | `<format>/<sample>/{CG,CH}/<barcode>.*` | Per-cell methylation calls in bismark .cov, .allc or amethyst .h5 format |
+| `samples/methylation_coverage` | `<format>/<sample>/{CG,CH}/<barcode>.*` | Per-cell methylation calls in bismark .cov, .allc or amethyst .h5 format; positions are 1-based (see [analysisParameters](analysisParameters.md)) |
 
 
 
